@@ -33,14 +33,6 @@ export default function CalendarPage() {
 
   const googleCalendarSync = new RealGoogleCalendarSync();
 
-  // Load events on component mount
-  useEffect(() => {
-    if (user) {
-      seedActivities();
-      requestNotificationPermission();
-    }
-  }, [user, seedActivities]);
-
   const requestNotificationPermission = async () => {
     try {
       await notificationService.requestPermission();
@@ -49,21 +41,7 @@ export default function CalendarPage() {
     }
   };
 
-  const seedActivities = async () => {
-    if (isSeeding) return;
-    
-    setIsSeeding(true);
-    try {
-      await seedPredefinedActivitiesAPI();
-      await loadEvents(); // Reload events after seeding
-    } catch (error) {
-      console.error('Error seeding activities:', error);
-    } finally {
-      setIsSeeding(false);
-    }
-  };
-
-  const loadEvents = async () => {
+  const loadEvents = useCallback(async () => {
     try {
       setIsLoading(true);
       const response = await fetch('/api/events');
@@ -81,7 +59,29 @@ export default function CalendarPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
+
+  const seedActivities = useCallback(async () => {
+    if (isSeeding) return;
+    
+    setIsSeeding(true);
+    try {
+      await seedPredefinedActivitiesAPI();
+      await loadEvents(); // Reload events after seeding
+    } catch (error) {
+      console.error('Error seeding activities:', error);
+    } finally {
+      setIsSeeding(false);
+    }
+  }, [isSeeding, loadEvents]);
+
+  // Load events on component mount
+  useEffect(() => {
+    if (user) {
+      seedActivities();
+      requestNotificationPermission();
+    }
+  }, [user, seedActivities]);
 
   const handleSaveEvent = async (eventData: Omit<Event, 'id' | 'createdAt' | 'updatedAt'>) => {
     try {
